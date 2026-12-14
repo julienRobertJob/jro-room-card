@@ -4,14 +4,13 @@
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validation](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-Une carte Lovelace compacte pour Home Assistant qui résume une pièce : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône, son halo et la courbe changent de couleur avec la température, et le halo montre ce que fait le radiateur.
+Une carte Lovelace compacte pour Home Assistant qui résume une pièce : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône, son halo et la courbe changent de couleur avec la température, et une bande colorée en bas de la carte montre quand le radiateur chauffe.
 
 Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 
 [English](README.md)
 
 [![Ouvrir ce dépôt dans le Marketplace de Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
-[![Ouvrir ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
 
 ![La carte en disposition par défaut, thème sombre](docs/images/default.png)
 
@@ -28,6 +27,8 @@ Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 - Suit ton thème (clair ou sombre) et respecte `prefers-reduced-motion`.
 
 ## Dispositions
+
+La carte existe en deux dispositions : la disposition par défaut, et une disposition **compacte** sur une ligne, avec ou sans courbe.
 
 ![Disposition compacte](docs/images/compact.png)
 
@@ -95,7 +96,7 @@ Seul `temperature` est obligatoire. D'autres exemples sont dans [`examples/`](ex
 | `name` | texte | – | Nom affiché près de la température. |
 | `icon` | icône | `mdi:thermometer` | Toute icône `mdi:` ou autre icône Home Assistant. |
 | `humidity` | entité | – | Capteur d'humidité. Affiche le badge d'humidité. |
-| `climate` | entité | – | Radiateur ou thermostat. Affiche le badge de consigne et pilote l'animation du halo. |
+| `climate` | entité | – | Radiateur ou thermostat. Affiche le badge de consigne et la bande de chauffe. |
 | `show_graph` | booléen | `true` | Affiche la courbe d'historique. |
 | `graph_hours` | nombre | `24` | Heures d'historique dans la courbe (1 à 168). |
 | `compact` | booléen | automatique | Disposition sur une ligne. Actif par défaut quand `show_graph` vaut `false`. |

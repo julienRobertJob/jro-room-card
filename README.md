@@ -4,14 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validate](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-A compact Lovelace card for Home Assistant that shows one room at a glance: temperature, humidity, heating setpoint and a 24-hour history line. The icon, its halo and the line change color with the temperature, and the halo shows what the radiator is doing.
+A compact Lovelace card for Home Assistant that shows one room at a glance: temperature, humidity, heating setpoint and a 24-hour history line. The icon, its halo and the line change color with the temperature, and a colored band along the bottom of the card shows when the radiator is heating.
 
 No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 
 [Français](README.fr.md)
 
 [![Open your Home Assistant instance and open this repository in the Home Assistant Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
 
 ![The card in its default layout, dark theme](docs/images/default.png)
 
@@ -29,9 +28,7 @@ No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 
 ## Layouts
 
-| Default | Compact | Compact with graph |
-|---|---|---|
-| Large card with graph | One row, no graph | One row, graph between text and badges |
+The card comes in two layouts: the default one, and a **compact** one-row layout, with or without the graph.
 
 ![Compact layout](docs/images/compact.png)
 
@@ -99,7 +96,7 @@ Only `temperature` is required. More examples are in [`examples/`](examples).
 | `name` | string | – | Name shown under (or above, in compact mode) the temperature. |
 | `icon` | icon | `mdi:thermometer` | Any `mdi:` or other Home Assistant icon. |
 | `humidity` | entity | – | Humidity sensor. Shows the humidity badge. |
-| `climate` | entity | – | Radiator or thermostat. Shows the setpoint badge and drives the halo animation. |
+| `climate` | entity | – | Radiator or thermostat. Shows the setpoint badge and the heating band. |
 | `show_graph` | boolean | `true` | Show the history line. |
 | `graph_hours` | number | `24` | Hours of history in the line (1 to 168). |
 | `compact` | boolean | automatic | One-row layout. On by default when `show_graph` is `false`. |

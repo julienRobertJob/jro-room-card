@@ -38,13 +38,13 @@ Light theme:
 
 ![Light theme](docs/images/default-light.png)
 
-### Narrow cards
+### On a phone
 
-The card measures its own width and shrinks the icon, text and badges on narrow columns, such as a half-width card on a phone. Below about 215 px, the graph of a compact card shrinks to the space left between the text and the badges. Widths shown below: 150, 190, 230 and 330 px.
+The card measures its own width and shrinks the icon, text and badges on narrow columns, such as a half-width card on a phone. Below about 215 px, the graph of a compact card shrinks to the space left between the text and the badges.
 
-![Default layout at several widths](docs/images/responsive-default.png)
+![Default layout on a phone](docs/images/phone-default.png)
 
-![Compact layout with graph at several widths](docs/images/responsive-compact-graph.png)
+![Compact layout with graph on a phone](docs/images/phone-compact-graph.png)
 
 ## Installation
 

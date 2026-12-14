@@ -38,13 +38,13 @@ Thème clair :
 
 ![Thème clair](docs/images/default-light.png)
 
-### Cartes étroites
+### Sur téléphone
 
-La carte mesure sa propre largeur et réduit l'icône, le texte et les badges dans les colonnes étroites, par exemple une demi-largeur sur téléphone. Sous 215 px environ, la courbe d'une carte compacte se réduit à la place restante entre le texte et les badges. Largeurs montrées ci-dessous : 150, 190, 230 et 330 px.
+La carte mesure sa propre largeur et réduit l'icône, le texte et les badges dans les colonnes étroites, par exemple une demi-largeur sur téléphone. Sous 215 px environ, la courbe d'une carte compacte se réduit à la place restante entre le texte et les badges.
 
-![Disposition par défaut à plusieurs largeurs](docs/images/responsive-default.png)
+![Disposition par défaut sur téléphone](docs/images/phone-default.png)
 
-![Disposition compacte avec courbe à plusieurs largeurs](docs/images/responsive-compact-graph.png)
+![Disposition compacte avec courbe sur téléphone](docs/images/phone-compact-graph.png)
 
 ## Installation
 

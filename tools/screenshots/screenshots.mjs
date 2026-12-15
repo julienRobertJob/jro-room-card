@@ -1,11 +1,21 @@
 // Takes the screenshots used in the README, from a real Home Assistant.
 //
-//   npm run shots                         everything (3 views x desktop/phone x dark/light)
-//   npm run shots -- --views default      only some views
-//   npm run shots -- --devices phone      only the phone
-//   npm run shots -- --themes dark        only the dark theme
+// Naming: <layout>-<theme>-<device>.png, for example compact-graph-dark-phone.png
+//   layout  compact-graph | compact-nograph | large-graph | large-nograph
+//           (compact / large = option `compact`, graph / nograph = option `show_graph`;
+//            compact-graph is the default configuration of the card)
+//   theme   dark | light
+//   device  desktop | phone
+// The layout is also the path of the view in the test dashboard.
+//
+//   npm run shots                         the images the README uses
+//   npm run shots -- --all                every combination (4 layouts x dark/light x desktop/phone = 16)
+//   npm run shots -- --views large-graph  restrict to some layouts
+//   npm run shots -- --devices phone      restrict to desktop or phone
+//   npm run shots -- --themes light       restrict to dark or light
 //   npm run shots -- --real               keep the real values of your home (default: fixed demo values)
 //   npm run shots -- --no-copy            do not copy the README images into ../../docs/images
+//   npm run shots -- --clean              delete the files of docs/images that no README uses
 //
 // Configuration (URL, token, dashboard) is read from .env, see .env.example.
 
@@ -47,26 +57,61 @@ if (!HA_URL || !HA_TOKEN) {
   process.exit(1);
 }
 
-const VIEWS = list(opt("views", "default,compact,compact-graph"));
-const DEVICES = list(opt("devices", "desktop,phone"));
-const THEMES = list(opt("themes", "dark,light"));
+const ALL = flag("all");
 const FAKE = !flag("real");
 const COPY = !flag("no-copy");
+const CLEAN = flag("clean");
 
 const SECTION_WIDTH = 668; // two cards of about 330 px on desktop
 const outDir = path.join(here, "out");
 const docsDir = path.resolve(here, "../../docs/images");
 fs.mkdirSync(outDir, { recursive: true });
 
-// out/ file -> docs/images/ file (the images the README uses)
-const README_IMAGES = {
-  "default-dark-desktop.png": "default.png",
-  "default-light-desktop.png": "default-light.png",
-  "compact-dark-desktop.png": "compact.png",
-  "compact-graph-dark-desktop.png": "compact-graph.png",
-  "default-dark-phone.png": "phone-default.png",
-  "compact-graph-dark-phone.png": "phone-compact-graph.png",
+// What each layout must look like, checked on the page before every screenshot.
+const LAYOUTS = {
+  "compact-graph": { compact: true, graph: true },
+  "compact-nograph": { compact: true, graph: false },
+  "large-graph": { compact: false, graph: true },
+  "large-nograph": { compact: false, graph: false },
 };
+
+// The only images the README uses (same file name in out/ and in docs/images/).
+const README_SHOTS = [
+  "compact-graph-dark-desktop.png",
+  "compact-graph-dark-phone.png",
+  "compact-nograph-dark-desktop.png",
+  "large-graph-dark-desktop.png",
+];
+
+// What to shoot: the README images, or every combination with --all.
+// --views / --devices / --themes narrow the selection in both cases.
+function buildJobs() {
+  let jobs;
+  if (ALL) {
+    jobs = [];
+    for (const device of ["desktop", "phone"])
+      for (const scheme of ["dark", "light"])
+        for (const view of Object.keys(LAYOUTS)) jobs.push({ device, scheme, view });
+  } else {
+    jobs = README_SHOTS.map((file) => {
+      const m = file.match(/^(.*)-(dark|light)-(desktop|phone)\.png$/);
+      return { view: m[1], scheme: m[2], device: m[3] };
+    });
+  }
+  const only = (key, name) => {
+    const i = args.indexOf(`--${name}`);
+    if (i < 0 || !args[i + 1]) return;
+    const wanted = list(args[i + 1]);
+    if (key === "view") {
+      for (const w of wanted) if (!LAYOUTS[w]) throw new Error(`Unknown layout "${w}". Use: ${Object.keys(LAYOUTS).join(", ")}`);
+    }
+    jobs = jobs.filter((j) => wanted.includes(j[key]));
+  };
+  only("view", "views");
+  only("device", "devices");
+  only("scheme", "themes");
+  return jobs;
+}
 
 // Demo values, matched on the `name:` of each card of the test dashboard.
 const SCENARIOS = {
@@ -100,6 +145,29 @@ async function waitForCards(page) {
         tick();
       })
   );
+}
+
+// Home Assistant shows the first view when a view path doesn't exist, which would silently give
+// duplicate screenshots. So we check that the cards really have the layout we asked for.
+async function checkLayout(page, view) {
+  const want = LAYOUTS[view];
+  const bad = await page.locator("jro-room-card").evaluateAll(
+    (cards, want) =>
+      cards.filter((c) => {
+        const root = c.shadowRoot;
+        const compact = !!root?.querySelector("ha-card")?.classList.contains("compact");
+        const graph = !root?.querySelector(".graph")?.classList.contains("hidden");
+        return compact !== want.compact || graph !== want.graph;
+      }).length,
+    want
+  );
+  if (bad) {
+    throw new Error(
+      `The view "${view}" of the dashboard "${DASHBOARD}" does not show the expected layout ` +
+        `(${bad} card(s) differ). Paste the latest jro-dev-dashboard.yaml into the dashboard: ` +
+        `when a view path is missing, Home Assistant shows the first view instead.`
+    );
+  }
 }
 
 // Replaces the data of each card with fixed demo values and a fake history, and ignores
@@ -162,64 +230,75 @@ const browser = await chromium.launch({
   executablePath: env.CHROMIUM_PATH || undefined,
 });
 
+for (const f of fs.readdirSync(outDir)) if (f.endsWith(".png")) fs.unlinkSync(path.join(outDir, f));
+
 const origin = new URL(HA_URL).origin;
+const jobs = buildJobs();
 const taken = [];
 
 try {
-  for (const device of DEVICES) {
-    for (const scheme of THEMES) {
-      const base =
-        device === "phone"
-          ? devices["Pixel 7"]
-          : { viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 };
-      const context = await browser.newContext({
-        ...base,
-        colorScheme: scheme,
-        reducedMotion: "reduce", // freezes the heating band at full opacity
-        locale: "en-US",
-      });
-      // Log in with the long-lived token before Home Assistant starts
-      await context.addInitScript(
-        ({ origin, token }) => {
-          localStorage.setItem(
-            "hassTokens",
-            JSON.stringify({
-              access_token: token,
-              token_type: "Bearer",
-              expires_in: 1800,
-              hassUrl: origin,
-              clientId: origin + "/",
-              expires: 9999999999999,
-              refresh_token: "",
-            })
-          );
-        },
-        { origin, token: HA_TOKEN }
-      );
-      const page = await context.newPage();
+  // one browser context per (device, theme), reused for its views
+  const groups = new Map();
+  for (const j of jobs) {
+    const key = `${j.device}/${j.scheme}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(j.view);
+  }
 
-      for (const view of VIEWS) {
-        const url = `${HA_URL}/${DASHBOARD}/${view}`;
-        process.stdout.write(`${device} / ${scheme} / ${view} ... `);
-        await page.goto(url, { waitUntil: "domcontentloaded" });
-        await waitForCards(page);
+  for (const [key, views] of groups) {
+    const [device, scheme] = key.split("/");
+    const base =
+      device === "phone"
+        ? devices["Pixel 7"]
+        : { viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 };
+    const context = await browser.newContext({
+      ...base,
+      colorScheme: scheme,
+      reducedMotion: "reduce", // freezes the heating band at full opacity
+      locale: "en-US",
+    });
+    // Log in with the long-lived token before Home Assistant starts
+    await context.addInitScript(
+      ({ origin, token }) => {
+        localStorage.setItem(
+          "hassTokens",
+          JSON.stringify({
+            access_token: token,
+            token_type: "Bearer",
+            expires_in: 1800,
+            hassUrl: origin,
+            clientId: origin + "/",
+            expires: 9999999999999,
+            refresh_token: "",
+          })
+        );
+      },
+      { origin, token: HA_TOKEN }
+    );
+    const page = await context.newPage();
 
-        const section = page.locator("hui-grid-section").first();
-        if (device === "desktop") {
-          await section.evaluate((el, w) => {
-            el.style.width = `${w}px`;
-          }, SECTION_WIDTH);
-        }
-        if (FAKE) await applyDemoData(page);
-        await page.waitForTimeout(500);
+    for (const view of views) {
+      const url = `${HA_URL}/${DASHBOARD}/${view}`;
+      process.stdout.write(`${device} / ${scheme} / ${view} ... `);
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await waitForCards(page);
+      await checkLayout(page, view);
 
-        const file = `${view}-${scheme}-${device}.png`;
-        await section.screenshot({ path: path.join(outDir, file) });
-        taken.push(file);
-        console.log(file);
+      const section = page.locator("hui-grid-section").first();
+      if (device === "desktop") {
+        await section.evaluate((el, w) => {
+          el.style.width = `${w}px`;
+        }, SECTION_WIDTH);
       }
-      await context.close();
+      if (FAKE) await applyDemoData(page);
+      await page.waitForTimeout(500);
+
+      const file = `${view}-${scheme}-${device}.png`;
+      await section.screenshot({ path: path.join(outDir, file) });
+      taken.push(file);
+      console.log(file);
     }
+    await context.close();
   }
 } finally {
   await browser.close();
@@ -227,11 +306,42 @@ try {
 
 if (COPY) {
   fs.mkdirSync(docsDir, { recursive: true });
-  for (const [from, to] of Object.entries(README_IMAGES)) {
-    if (taken.includes(from)) {
-      fs.copyFileSync(path.join(outDir, from), path.join(docsDir, to));
-      console.log(`copied ${from} -> docs/images/${to}`);
+  for (const file of README_SHOTS) {
+    if (taken.includes(file)) {
+      fs.copyFileSync(path.join(outDir, file), path.join(docsDir, file));
+      console.log(`copied ${file} -> docs/images/`);
     }
   }
 }
-console.log(`\nDone. ${taken.length} screenshots in ${outDir}`);
+
+// Checks that the README images and docs/images match
+function audit() {
+  const used = new Set();
+  for (const readme of ["README.md", "README.fr.md"]) {
+    const file = path.resolve(here, "../..", readme);
+    if (!fs.existsSync(file)) continue;
+    for (const m of fs.readFileSync(file, "utf8").matchAll(/docs\/images\/([A-Za-z0-9_.-]+)/g)) used.add(m[1]);
+  }
+  const generated = new Set(README_SHOTS);
+  const present = new Set(fs.existsSync(docsDir) ? fs.readdirSync(docsDir) : []);
+  const warn = (msg) => console.log(`  ! ${msg}`);
+  let clean = true;
+  for (const f of used) if (!generated.has(f)) { warn(`the README uses ${f}, but this script does not generate it`); clean = false; }
+  for (const f of generated) if (!used.has(f)) { warn(`${f} is generated but no README uses it`); clean = false; }
+  for (const f of used) if (!present.has(f)) { warn(`${f} is used by a README but is missing from docs/images (run the script)`); clean = false; }
+  for (const f of present) {
+    if (used.has(f)) continue;
+    clean = false;
+    if (CLEAN) {
+      fs.unlinkSync(path.join(docsDir, f));
+      console.log(`  deleted docs/images/${f} (not used by any README)`);
+    } else {
+      warn(`docs/images/${f} is not used by any README (delete it, or run with --clean)`);
+    }
+  }
+  if (clean) console.log("  README images and docs/images are consistent.");
+}
+
+console.log(`\nDone. ${taken.length} screenshot(s) in ${outDir}`);
+console.log("Image check:");
+audit();

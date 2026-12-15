@@ -1,0 +1,7 @@
+# Compact with graph: one row with the graph (the default)
+type: custom:jro-room-card
+name: Kitchen
+icon: mdi:stove
+temperature: sensor.kitchen_temperature
+humidity: sensor.kitchen_humidity
+climate: climate.kitchen_radiator

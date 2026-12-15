@@ -1,9 +1,9 @@
-# One row, graph between the text and the badges
+# Large without graph: taller card, bigger icon and text, no graph
 type: custom:jro-room-card
 name: Kitchen
 icon: mdi:stove
 temperature: sensor.kitchen_temperature
 humidity: sensor.kitchen_humidity
 climate: climate.kitchen_radiator
-compact: true
-show_graph: true
+compact: false
+show_graph: false

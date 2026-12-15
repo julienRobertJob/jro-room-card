@@ -4,7 +4,7 @@
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validation](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-Une carte Lovelace compacte pour Home Assistant qui résume une pièce : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône, son halo et la courbe changent de couleur avec la température, et une bande colorée en bas de la carte montre quand le radiateur chauffe.
+Une carte Lovelace compacte pour Home Assistant qui résume une pièce sur une seule ligne : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône, son halo et la courbe changent de couleur avec la température, et une bande colorée en bas de la carte montre quand le radiateur chauffe.
 
 Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 
@@ -12,45 +12,48 @@ Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 
 [![Ouvrir ce dépôt dans le Marketplace de Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
 
-![La carte en disposition par défaut, thème sombre](docs/images/default.png)
+![Quatre pièces, une ligne chacune, thème sombre](docs/images/compact-graph-dark-desktop.png)
 
 ## Fonctionnalités
 
+- **Une ligne par pièce**, de 56 px de haut, pensée pour les vues en sections et les téléphones.
 - **Température** avec une échelle de couleurs que tu définis (`color_thresholds`), appliquée à l'icône, à son halo et à la courbe.
 - **Badge d'humidité** qui passe au rouge au-dessus d'un seuil réglable.
 - **Badge de consigne** lu depuis une entité `climate`.
 - **État du radiateur d'un coup d'œil** : une bande colorée en bas de la carte pendant la chauffe. L'icône et son halo restent identiques au repos et en chauffe, sans halo quand il est éteint.
 - **Courbe d'historique** sur 1 à 168 heures, tirée de l'enregistreur de Home Assistant et colorée selon tes seuils.
-- **Mode compact** : une seule ligne de 56 px, avec ou sans courbe.
 - **Adaptatif** : s'ajuste aux colonnes étroites, jusqu'à 150 px de large environ.
 - **Éditeur visuel** pour les options principales.
-- Suit ton thème (clair ou sombre) et respecte `prefers-reduced-motion`.
+- Suit ton thème et respecte `prefers-reduced-motion`.
+
+La carte est conçue et testée sur les **thèmes sombres**. Elle fonctionne sur les thèmes clairs, mais le rendu y est moins soigné.
 
 ## Dispositions
 
-La carte existe en deux dispositions : la disposition par défaut, et une disposition **compacte** sur une ligne, avec ou sans courbe.
+La disposition par défaut est une ligne avec la courbe. Deux options donnent quatre dispositions : `compact` (une ligne ou une carte plus grande) et `show_graph`.
 
-![Disposition compacte](docs/images/compact.png)
+| Disposition | Options | Rendu |
+|---|---|---|
+| Compacte avec courbe (par défaut) | – | une ligne, avec la courbe |
+| Compacte sans courbe | `show_graph: false` | une ligne, sans courbe |
+| Grande avec courbe | `compact: false` | carte plus haute, icône et texte plus grands |
+| Grande sans courbe | `compact: false` et `show_graph: false` | carte plus haute, sans courbe |
 
-![Disposition compacte avec courbe](docs/images/compact-graph.png)
+![Une ligne, sans courbe](docs/images/compact-nograph-dark-desktop.png)
 
-Thème clair :
-
-![Thème clair](docs/images/default-light.png)
+![Grande disposition](docs/images/large-graph-dark-desktop.png)
 
 ### Sur téléphone
 
-La carte mesure sa propre largeur et réduit l'icône, le texte et les badges dans les colonnes étroites, par exemple une demi-largeur sur téléphone. Sous 215 px environ, la courbe d'une carte compacte se réduit à la place restante entre le texte et les badges.
+La carte mesure sa propre largeur et réduit l'icône, le texte et les badges dans les colonnes étroites, par exemple une demi-largeur sur téléphone. Sous 215 px environ, la courbe se réduit à la place restante entre le texte et les badges.
 
-![Disposition par défaut sur téléphone](docs/images/phone-default.png)
-
-![Disposition compacte avec courbe sur téléphone](docs/images/phone-compact-graph.png)
+![Disposition par défaut sur téléphone](docs/images/compact-graph-dark-phone.png)
 
 ## Installation
 
 ### Marketplace de Home Assistant ou HACS (recommandé)
 
-Utilise un des boutons en haut de la page, ou ajoute le dépôt à la main :
+Utilise le bouton en haut de la page, ou ajoute le dépôt à la main :
 
 1. Ouvre **Paramètres → Marketplace** (ou **HACS**) → menu **⋮** → **Dépôts personnalisés**.
 2. Colle `https://github.com/julienRobertJob/jro-room-card`, choisis le type **Tableau de bord** (*Plugin* dans les anciennes versions), puis **Ajouter**.
@@ -93,13 +96,13 @@ Seul `temperature` est obligatoire. D'autres exemples sont dans [`examples/`](ex
 | Option | Type | Défaut | Description |
 |---|---|---|---|
 | `temperature` | entité | **obligatoire** | Capteur de température. |
-| `name` | texte | – | Nom affiché près de la température. |
+| `name` | texte | – | Nom affiché au-dessus de la température. |
 | `icon` | icône | `mdi:thermometer` | Toute icône `mdi:` ou autre icône Home Assistant. |
 | `humidity` | entité | – | Capteur d'humidité. Affiche le badge d'humidité. |
 | `climate` | entité | – | Radiateur ou thermostat. Affiche le badge de consigne et la bande de chauffe. |
 | `show_graph` | booléen | `true` | Affiche la courbe d'historique. |
 | `graph_hours` | nombre | `24` | Heures d'historique dans la courbe (1 à 168). |
-| `compact` | booléen | automatique | Disposition sur une ligne. Actif par défaut quand `show_graph` vaut `false`. |
+| `compact` | booléen | `true` | Disposition sur une ligne. Mets `false` pour la grande disposition. |
 | `humidity_alert` | nombre | `65` | Humidité (%) à partir de laquelle le badge passe au rouge. |
 | `color_thresholds` | liste | voir ci-dessous | Échelle de couleurs de la température. |
 
@@ -129,7 +132,7 @@ Commence la liste par une valeur très basse (comme `-100`) pour que chaque temp
 - **Courbe** : le capteur de température doit être enregistré par l'[enregistreur](https://www.home-assistant.io/integrations/recorder/). Elle se rafraîchit toutes les cinq minutes. Sans badge, la courbe va jusqu'au bord droit.
 - **Capteur indisponible** : la carte affiche `—` et une couleur neutre.
 - **Toucher la carte** ouvre la fenêtre d'informations de l'entité `climate`, ou du capteur de température s'il n'y en a pas.
-- **Disposition** : dans une vue en sections, une carte compacte occupe une ligne. Si tu définis `grid_options`, retire `rows: auto` pour garder une seule ligne.
+- **Hauteur** : dans une vue en sections, la disposition par défaut occupe une ligne et la grande en occupe deux. Si tu définis `grid_options`, retire `rows: auto` pour garder une seule ligne.
 
 ## Thème
 
@@ -155,11 +158,7 @@ Il n'apparaît que si `humidity` est renseigné et que le capteur a un état num
 
 La carte est un seul fichier JavaScript, sans étape de build. Vérifie-la avec `node --check jro-room-card.js`.
 
-Pour publier une version :
-
-1. Mets à jour `JRO_VERSION` dans `jro-room-card.js` et ajoute une entrée à `CHANGELOG.md`.
-2. Fais un commit, puis un tag : `git tag v1.0.1 && git push --tags`.
-3. Le workflow `Release` vérifie que le tag correspond à `JRO_VERSION` et publie une version GitHub avec le fichier joint.
+Les images du README sont générées depuis un vrai Home Assistant par un script, voir [`tools/screenshots`](tools/screenshots/README.md). Les étapes de publication sont dans [`RELEASING.md`](RELEASING.md).
 
 ## Contribuer
 

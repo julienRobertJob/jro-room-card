@@ -241,10 +241,10 @@ class JroRoomCard extends HTMLElement {
           type: "grid",
           name: "",
           schema: [
-            { name: "show_graph", selector: { boolean: {} } },
-            { name: "compact", selector: { boolean: {} } },
-            { name: "graph_hours", selector: { number: { min: 1, max: 168, mode: "box" } } },
-            { name: "humidity_alert", selector: { number: { min: 0, max: 100, mode: "box" } } },
+            { name: "show_graph", default: true, selector: { boolean: {} } },
+            { name: "compact", default: true, selector: { boolean: {} } },
+            { name: "graph_hours", default: 24, selector: { number: { min: 1, max: 168, mode: "box" } } },
+            { name: "humidity_alert", default: 65, selector: { number: { min: 0, max: 100, mode: "box" } } },
           ],
         },
       ],
@@ -263,8 +263,8 @@ class JroRoomCard extends HTMLElement {
       humidity_alert: 65,
       ...config,
     };
-    // compact = une seule ligne ; par défaut automatique quand la courbe est masquée
-    this._compact = config.compact ?? !this._config.show_graph;
+    // compact = une seule ligne (par défaut) ; compact: false donne la grande carte
+    this._compact = config.compact ?? true;
     this._thresholds = [...(config.color_thresholds || JRO_DEFAULT_THRESHOLDS)].sort(
       (a, b) => a.value - b.value
     );

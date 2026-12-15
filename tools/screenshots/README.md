@@ -1,18 +1,53 @@
 # README screenshots
 
-Takes the screenshots of the README from a real Home Assistant: 3 views (default, compact,
-compact with graph) on desktop and phone, in the dark and the light theme.
+Takes the screenshots of the README from a real Home Assistant.
 
-By default the cards show fixed demo values (names, temperatures, a heating radiator, an humidity
-alert, a fake history), so the images are always the same and show nothing about your home.
-The look itself (theme, fonts, icons, layout) is the real one.
+## Naming
+
+Every image is named `<layout>-<theme>-<device>.png`, for example `compact-graph-dark-phone.png`.
+
+| Part | Values |
+|---|---|
+| layout | `compact-graph` (the default), `compact-nograph`, `large-graph`, `large-nograph` |
+| theme | `dark`, `light` |
+| device | `desktop`, `phone` |
+
+The layout is built from two options of the card: `compact` (`compact` or `large`) and `show_graph`
+(`graph` or `nograph`). It is also the path of the matching view in the test dashboard.
+
+## The images
+
+By default the script takes exactly the four images the README uses, all in the dark theme.
+They are written to `out/` and copied, with the same name, to `docs/images/`.
+
+| File | Content |
+|---|---|
+| `compact-graph-dark-desktop.png` | the default layout, on desktop |
+| `compact-graph-dark-phone.png` | the default layout, on a phone |
+| `compact-nograph-dark-desktop.png` | one row without graph |
+| `large-graph-dark-desktop.png` | the large layout |
+
+With `--all` it takes the complete set: 4 layouts x desktop and phone x dark and light, that is
+16 images. They stay in `out/`, to check every case (the light theme for example), and are not copied.
+
+The cards show fixed demo values (names, temperatures, a heating radiator, a humidity alert, a fake
+history), so the images are always the same and show nothing about your home. The look itself
+(theme, fonts, icons, layout) is the real one of your Home Assistant.
+
+Before every screenshot the script checks that the cards really have the expected layout.
+Without it, a missing view in the test dashboard would silently give a copy of the first view,
+because Home Assistant shows the first view when a path doesn't exist.
+
+At the end it compares the images the READMEs use with the files of `docs/images/`, and lists what
+is missing or unused.
 
 ## One-time setup
 
 1. **Test dashboard.** In Home Assistant, create a dashboard with the URL `jro-dev`, open its raw
-   configuration editor and paste the three views (`default`, `compact`, `compact-graph`) of your
-   test dashboard. Each view holds four `jro-room-card` named `Kitchen`, `Office`, `Bedroom`
-   and `Landing`: the demo values are matched on those names.
+   configuration editor and replace everything with the content of `jro-dev-dashboard.yaml`.
+   It has four views, named like the layouts (`compact-graph`, `compact-nograph`, `large-graph`,
+   `large-nograph`), each holding four `jro-room-card` named `Kitchen`, `Office`, `Bedroom` and
+   `Landing`. The demo values are matched on those names.
 2. **Token.** In your Home Assistant profile (Security tab), create a *long-lived access token*.
 3. **Install.** In this folder:
 
@@ -35,27 +70,22 @@ npm run shots
 
 | Option | Effect |
 |---|---|
-| `--views default,compact` | only some views |
+| `--all` | the complete set (16 images), for checking |
+| `--views large-graph` | only some layouts |
 | `--devices phone` | only `desktop` or `phone` |
-| `--themes dark` | only `dark` or `light` |
+| `--themes light` | only `dark` or `light` |
 | `--real` | keep the real values of your home |
 | `--no-copy` | do not copy the README images into `docs/images/` |
+| `--clean` | delete the files of `docs/images/` that no README uses |
 
-All images go to `out/`. The ones the README uses are also copied into `../../docs/images/`:
-
-| `out/` | `docs/images/` |
-|---|---|
-| `default-dark-desktop.png` | `default.png` |
-| `default-light-desktop.png` | `default-light.png` |
-| `compact-dark-desktop.png` | `compact.png` |
-| `compact-graph-dark-desktop.png` | `compact-graph.png` |
-| `default-dark-phone.png` | `phone-default.png` |
-| `compact-graph-dark-phone.png` | `phone-compact-graph.png` |
+The `out/` folder is emptied at the start of each run. For example `npm run shots -- --all --themes light`
+takes the light theme only, for checking.
 
 ## Troubleshooting
 
 - **Home Assistant asks for a login**: check `HA_URL` (same address as in your browser) and `HA_TOKEN`.
 - **Custom element doesn't exist: jro-room-card**: the card is not loaded as a dashboard resource
   on this Home Assistant.
-- **No jro-room-card found**: `HA_DASHBOARD` must match the URL of the test dashboard, and the
-  view paths must be `default`, `compact` and `compact-graph`.
+- **No jro-room-card found**: `HA_DASHBOARD` must match the URL of the test dashboard.
+- **The view ... does not show the expected layout**: the dashboard is not up to date. Paste the
+  latest `jro-dev-dashboard.yaml`, with its four view paths.

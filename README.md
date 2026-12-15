@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validate](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-A compact Lovelace card for Home Assistant that shows one room at a glance: temperature, humidity, heating setpoint and a 24-hour history line. The icon, its halo and the line change color with the temperature, and a colored band along the bottom of the card shows when the radiator is heating.
+A compact Lovelace card for Home Assistant that shows one room on a single row: temperature, humidity, heating setpoint and a 24-hour history line. The icon, its halo and the line change color with the temperature, and a colored band along the bottom of the card shows when the radiator is heating.
 
 No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 
@@ -12,39 +12,42 @@ No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 
 [![Open your Home Assistant instance and open this repository in the Home Assistant Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=julienRobertJob&repository=jro-room-card&category=plugin)
 
-![The card in its default layout, dark theme](docs/images/default.png)
+![Four rooms, one row each, dark theme](docs/images/compact-graph-dark-desktop.png)
 
 ## Features
 
+- **One row per room**, 56 px high, made for sections views and phones.
 - **Temperature** with a color scale you define (`color_thresholds`), applied to the icon, its halo and the history line.
 - **Humidity badge** that turns red above a threshold you choose.
 - **Setpoint badge** read from a `climate` entity.
 - **Radiator state at a glance**: a colored band along the bottom of the card while the radiator is heating. The icon and its halo stay the same at rest and while heating, and have no halo when off.
 - **History line** over the last 1 to 168 hours, drawn from the Home Assistant recorder, colored by your thresholds.
-- **Compact mode**: a single 56 px row, with or without the graph.
 - **Responsive**: adapts to narrow columns, down to about 150 px wide.
 - **Visual editor** for the main options.
-- Follows your theme (light or dark) and respects `prefers-reduced-motion`.
+- Follows your theme and respects `prefers-reduced-motion`.
+
+The card is designed and tested on **dark themes**. It works on light themes, but the look is less polished there.
 
 ## Layouts
 
-The card comes in two layouts: the default one, and a **compact** one-row layout, with or without the graph.
+The default layout is one row with the history line. Two options give four layouts: `compact` (one row or a larger card) and `show_graph`.
 
-![Compact layout](docs/images/compact.png)
+| Layout | Options | Look |
+|---|---|---|
+| Compact with graph (default) | – | one row, with the graph |
+| Compact without graph | `show_graph: false` | one row, no graph |
+| Large with graph | `compact: false` | taller card, bigger icon and text |
+| Large without graph | `compact: false` and `show_graph: false` | taller card, no graph |
 
-![Compact layout with graph](docs/images/compact-graph.png)
+![One row, no graph](docs/images/compact-nograph-dark-desktop.png)
 
-Light theme:
-
-![Light theme](docs/images/default-light.png)
+![Large layout](docs/images/large-graph-dark-desktop.png)
 
 ### On a phone
 
-The card measures its own width and shrinks the icon, text and badges on narrow columns, such as a half-width card on a phone. Below about 215 px, the graph of a compact card shrinks to the space left between the text and the badges.
+The card measures its own width and shrinks the icon, text and badges on narrow columns, such as a half-width card on a phone. Below about 215 px, the graph shrinks to the space left between the text and the badges.
 
-![Default layout on a phone](docs/images/phone-default.png)
-
-![Compact layout with graph on a phone](docs/images/phone-compact-graph.png)
+![Default layout on a phone](docs/images/compact-graph-dark-phone.png)
 
 ## Installation
 
@@ -93,13 +96,13 @@ Only `temperature` is required. More examples are in [`examples/`](examples).
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `temperature` | entity | **required** | Temperature sensor. |
-| `name` | string | – | Name shown under (or above, in compact mode) the temperature. |
+| `name` | string | – | Name shown above the temperature. |
 | `icon` | icon | `mdi:thermometer` | Any `mdi:` or other Home Assistant icon. |
 | `humidity` | entity | – | Humidity sensor. Shows the humidity badge. |
 | `climate` | entity | – | Radiator or thermostat. Shows the setpoint badge and the heating band. |
 | `show_graph` | boolean | `true` | Show the history line. |
 | `graph_hours` | number | `24` | Hours of history in the line (1 to 168). |
-| `compact` | boolean | automatic | One-row layout. On by default when `show_graph` is `false`. |
+| `compact` | boolean | `true` | One-row layout. Set to `false` for the large layout. |
 | `humidity_alert` | number | `65` | Humidity (%) from which the badge turns red. |
 | `color_thresholds` | list | see below | Temperature color scale. |
 
@@ -129,7 +132,7 @@ Start the list with a very low value (such as `-100`) so every temperature has a
 - **Graph** needs the temperature sensor to be recorded by the [recorder](https://www.home-assistant.io/integrations/recorder/). It refreshes every five minutes. When no badge is shown, the line extends to the right edge.
 - **Unavailable sensor**: the card shows `—` and a neutral color.
 - **Tap** opens the more-info dialog of the `climate` entity, or of the temperature sensor if there is none.
-- **Layout**: in a sections view, a compact card takes one row. If you set `grid_options` yourself, remove `rows: auto` to keep it on one row.
+- **Height**: in a sections view, the default layout takes one row and the large one takes two. If you set `grid_options` yourself, remove `rows: auto` to keep the card on one row.
 
 ## Theming
 
@@ -155,11 +158,7 @@ It only appears when `humidity` is set and the sensor has a numeric state.
 
 The card is a single plain JavaScript file with no build step. Check it with `node --check jro-room-card.js`.
 
-To release a version:
-
-1. Update `JRO_VERSION` in `jro-room-card.js` and add an entry to `CHANGELOG.md`.
-2. Commit, then tag: `git tag v1.0.1 && git push --tags`.
-3. The `Release` workflow checks that the tag matches `JRO_VERSION` and publishes a GitHub release with the file attached.
+The README images are generated from a real Home Assistant by a script, see [`tools/screenshots`](tools/screenshots/README.md). The release steps are in [`RELEASING.md`](RELEASING.md).
 
 ## Contributing
 

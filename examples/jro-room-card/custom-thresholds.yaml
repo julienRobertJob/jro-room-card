@@ -5,7 +5,7 @@ temperature: sensor.office_temperature
 humidity: sensor.office_humidity
 climate: climate.office_radiator
 graph_hours: 48          # history window
-humidity_alert: 60       # red, flashing humidity badge from 60 %
+humidity_alert: 60       # red humidity badge from 60 %
 color_thresholds:        # color = last threshold whose value <= temperature
   - { value: -100, color: "#3b82f6" }
   - { value: 18,   color: "#22c55e" }

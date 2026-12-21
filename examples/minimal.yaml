@@ -1,0 +1,5 @@
+# Temperature only: no badges, the graph uses the full width
+type: custom:jro-room-card
+name: Landing
+icon: mdi:stairs
+temperature: sensor.landing_temperature

@@ -4,7 +4,7 @@
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validation](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-Une carte Lovelace compacte pour Home Assistant qui résume une pièce sur une seule ligne : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône, son halo et la courbe changent de couleur avec la température, et une bande colorée en bas de la carte montre quand le radiateur chauffe.
+Une carte Lovelace compacte pour Home Assistant qui résume une pièce sur une seule ligne : température, humidité, consigne du chauffage et courbe sur 24 heures. L'icône et la courbe changent de couleur avec la température, et un filet coloré en bas de la carte montre quand le radiateur chauffe.
 
 Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 
@@ -17,16 +17,17 @@ Aucune dépendance : pas besoin de Mushroom, de mini-graph-card ni de card_mod.
 ## Fonctionnalités
 
 - **Une ligne par pièce**, de 56 px de haut, pensée pour les vues en sections et les téléphones.
-- **Température** avec une échelle de couleurs que tu définis (`color_thresholds`), appliquée à l'icône, à son halo et à la courbe.
+- **Température** avec une échelle de couleurs que tu définis (`color_thresholds`), appliquée à l'icône et à la courbe.
 - **Badge d'humidité** qui passe au rouge au-dessus d'un seuil réglable.
 - **Badge de consigne** lu depuis une entité `climate`.
-- **État du radiateur d'un coup d'œil** : une bande colorée en bas de la carte pendant la chauffe. L'icône et son halo restent identiques au repos et en chauffe, sans halo quand il est éteint.
+- **État du radiateur d'un coup d'œil** : un filet coloré en bas de la carte pendant la chauffe. Le filet et le halo pulsent légèrement (`pulse: false` pour l'arrêter).
+- **Halo** autour de l'icône, que tu peux désactiver (`halo: false`).
 - **Courbe d'historique** sur 1 à 168 heures, tirée de l'enregistreur de Home Assistant et colorée selon tes seuils.
 - **Adaptatif** : s'ajuste aux colonnes étroites, jusqu'à 150 px de large environ.
 - **Éditeur visuel** pour les options principales.
 - Suit ton thème et respecte `prefers-reduced-motion`.
 
-La carte est conçue et testée sur les **thèmes sombres**. Elle fonctionne sur les thèmes clairs, mais le rendu y est moins soigné.
+Elle fonctionne en thème sombre et en thème clair, avec les mêmes couleurs. L'icône devient sombre ou blanche selon sa couleur, pour rester lisible.
 
 ## Dispositions
 
@@ -42,6 +43,10 @@ La disposition par défaut est une ligne avec la courbe. Deux options donnent qu
 ![Une ligne, sans courbe](docs/images/compact-nograph-dark-desktop.png)
 
 ![Grande disposition](docs/images/large-graph-dark-desktop.png)
+
+### Thème clair
+
+![Disposition compacte, thème clair](docs/images/compact-graph-light-desktop.png)
 
 ### Sur téléphone
 
@@ -99,7 +104,9 @@ Seul `temperature` est obligatoire. D'autres exemples sont dans [`examples/`](ex
 | `name` | texte | – | Nom affiché au-dessus de la température. |
 | `icon` | icône | `mdi:thermometer` | Toute icône `mdi:` ou autre icône Home Assistant. |
 | `humidity` | entité | – | Capteur d'humidité. Affiche le badge d'humidité. |
-| `climate` | entité | – | Radiateur ou thermostat. Affiche le badge de consigne et la bande de chauffe. |
+| `climate` | entité | – | Radiateur ou thermostat. Affiche le badge de consigne et le filet de chauffe. |
+| `pulse` | booléen | `true` | Légère pulsation du filet de chauffe et du halo pendant la chauffe. Coupée si ton appareil demande de réduire les animations. |
+| `halo` | booléen | `true` | Halo autour de l'icône, sauf quand le radiateur est éteint. Mets `false` pour le retirer. |
 | `show_graph` | booléen | `true` | Affiche la courbe d'historique. |
 | `graph_hours` | nombre | `24` | Heures d'historique dans la courbe (1 à 168). |
 | `compact` | booléen | `true` | Disposition sur une ligne. Mets `false` pour la grande disposition. |
@@ -127,7 +134,7 @@ Commence la liste par une valeur très basse (comme `-100`) pour que chaque temp
 
 ## Comportement
 
-- **États du radiateur** d'après l'entité `climate` : `hvac_action: heating` donne *chauffe* (bande colorée en bas, badge de consigne en rouge), l'état `off` donne *éteint* (pas de halo), tout le reste donne *repos*. Sans entité `climate`, la carte reste au *repos*. La carte ne compare pas la température à la consigne : elle reprend ce que le radiateur déclare.
+- **États du radiateur** d'après l'entité `climate` : `hvac_action: heating` donne *chauffe* (filet coloré en bas, badge de consigne en rouge), l'état `off` donne *éteint* (pas de halo), tout le reste donne *repos*. Sans entité `climate`, la carte reste au *repos*. La carte ne compare pas la température à la consigne : elle reprend ce que le radiateur déclare.
 - **Badge de consigne** : il apparaît quand l'entité `climate` a un attribut `temperature`.
 - **Courbe** : le capteur de température doit être enregistré par l'[enregistreur](https://www.home-assistant.io/integrations/recorder/). Elle se rafraîchit toutes les cinq minutes. Sans badge, la courbe va jusqu'au bord droit.
 - **Capteur indisponible** : la carte affiche `—` et une couleur neutre.

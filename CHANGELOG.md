@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- New look, the same in dark and light themes: the icon sits on a solid disc in the temperature color
+  (dark or white icon depending on the color), and the heating state is a 3 px line along the bottom.
+- The halo around the icon is kept, and can be turned off (`halo: false`).
+- A gentle pulse of the heating line and of the halo while heating (`pulse: false` to turn it off; off with reduced motion).
+- Flat neutral badges, without shadow; the history line is a little thicker (2 px).
+- Light theme: the same colors as the dark theme.
+
 ## 1.0.0
 
 First public release.

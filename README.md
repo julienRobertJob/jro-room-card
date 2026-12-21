@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg?style=for-the-badge)](LICENSE)
 [![Validate](https://img.shields.io/github/actions/workflow/status/julienRobertJob/jro-room-card/validate.yml?style=for-the-badge&label=checks)](https://github.com/julienRobertJob/jro-room-card/actions/workflows/validate.yml)
 
-A compact Lovelace card for Home Assistant that shows one room on a single row: temperature, humidity, heating setpoint and a 24-hour history line. The icon, its halo and the line change color with the temperature, and a colored band along the bottom of the card shows when the radiator is heating.
+A compact Lovelace card for Home Assistant that shows one room on a single row: temperature, humidity, heating setpoint and a 24-hour history line. The icon and the line change color with the temperature, and a colored line along the bottom of the card shows when the radiator is heating.
 
 No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 
@@ -17,16 +17,17 @@ No dependencies: it does not need Mushroom, mini-graph-card or card_mod.
 ## Features
 
 - **One row per room**, 56 px high, made for sections views and phones.
-- **Temperature** with a color scale you define (`color_thresholds`), applied to the icon, its halo and the history line.
+- **Temperature** with a color scale you define (`color_thresholds`), applied to the icon and the history line.
 - **Humidity badge** that turns red above a threshold you choose.
 - **Setpoint badge** read from a `climate` entity.
-- **Radiator state at a glance**: a colored band along the bottom of the card while the radiator is heating. The icon and its halo stay the same at rest and while heating, and have no halo when off.
+- **Radiator state at a glance**: a colored line along the bottom of the card while the radiator is heating. The line and the halo pulse gently (`pulse: false` to stop it).
+- **Halo** around the icon, which you can turn off (`halo: false`).
 - **History line** over the last 1 to 168 hours, drawn from the Home Assistant recorder, colored by your thresholds.
 - **Responsive**: adapts to narrow columns, down to about 150 px wide.
 - **Visual editor** for the main options.
 - Follows your theme and respects `prefers-reduced-motion`.
 
-The card is designed and tested on **dark themes**. It works on light themes, but the look is less polished there.
+It works in dark and light themes, with the same colors in both. The icon turns dark or white depending on its color, so it stays readable.
 
 ## Layouts
 
@@ -42,6 +43,10 @@ The default layout is one row with the history line. Two options give four layou
 ![One row, no graph](docs/images/compact-nograph-dark-desktop.png)
 
 ![Large layout](docs/images/large-graph-dark-desktop.png)
+
+### Light theme
+
+![Compact layout, light theme](docs/images/compact-graph-light-desktop.png)
 
 ### On a phone
 
@@ -99,7 +104,9 @@ Only `temperature` is required. More examples are in [`examples/`](examples).
 | `name` | string | – | Name shown above the temperature. |
 | `icon` | icon | `mdi:thermometer` | Any `mdi:` or other Home Assistant icon. |
 | `humidity` | entity | – | Humidity sensor. Shows the humidity badge. |
-| `climate` | entity | – | Radiator or thermostat. Shows the setpoint badge and the heating band. |
+| `climate` | entity | – | Radiator or thermostat. Shows the setpoint badge and the heating line. |
+| `pulse` | boolean | `true` | Gentle pulse of the heating line and of the halo while the radiator is heating. Off when your device asks for reduced motion. |
+| `halo` | boolean | `true` | Halo around the icon, except when the radiator is off. Set to `false` to remove it. |
 | `show_graph` | boolean | `true` | Show the history line. |
 | `graph_hours` | number | `24` | Hours of history in the line (1 to 168). |
 | `compact` | boolean | `true` | One-row layout. Set to `false` for the large layout. |
@@ -127,7 +134,7 @@ Start the list with a very low value (such as `-100`) so every temperature has a
 
 ## Behavior
 
-- **Radiator states** come from the `climate` entity: `hvac_action: heating` is *heating* (colored band at the bottom, setpoint badge in red), state `off` is *off* (no halo), anything else is *idle*. Without a `climate` entity the card stays in *idle*. The card does not compare the temperature with the setpoint: it trusts what the radiator reports.
+- **Radiator states** come from the `climate` entity: `hvac_action: heating` is *heating* (colored line at the bottom, setpoint badge in red), state `off` is *off* (no halo), anything else is *idle*. Without a `climate` entity the card stays in *idle*. The card does not compare the temperature with the setpoint: it trusts what the radiator reports.
 - **Setpoint badge** appears when the `climate` entity has a `temperature` attribute.
 - **Graph** needs the temperature sensor to be recorded by the [recorder](https://www.home-assistant.io/integrations/recorder/). It refreshes every five minutes. When no badge is shown, the line extends to the right edge.
 - **Unavailable sensor**: the card shows `—` and a neutral color.

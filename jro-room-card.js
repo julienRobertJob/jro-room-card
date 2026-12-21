@@ -1,10 +1,10 @@
 /*!
  * jro-room-card — carte pièce (température, humidité, consigne, courbe)
- * Version 1.0.0
+ * Version 1.1.0
  * Autonome : aucune dépendance (ni Mushroom, ni mini-graph-card, ni card_mod).
  */
 
-const JRO_VERSION = "1.0.0";
+const JRO_VERSION = "1.1.0";
 
 // Seuils par défaut = ceux de la carte Cuisine d'origine.
 // Règle : la couleur appliquée est celle du dernier seuil dont `value` <= température.
@@ -25,6 +25,8 @@ const JRO_LABELS = {
   show_graph: "Afficher la courbe",
   compact: "Mode compact (une ligne)",
   graph_hours: "Courbe : heures affichées",
+  halo: "Halo autour de l'icône",
+  pulse: "Pulsation pendant la chauffe",
   humidity_alert: "Alerte humidité à partir de (%)",
 };
 
@@ -45,7 +47,7 @@ const JRO_STYLE = `
     right: var(--graph-right, 10px);
     bottom: 8px;
     height: 40px;
-    opacity: 0.65;
+    opacity: 0.9;
     pointer-events: none;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 80%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 80%, transparent 100%);
@@ -67,20 +69,12 @@ const JRO_STYLE = `
     border-radius: 50%;
     display: grid;
     place-items: center;
-    color: var(--c);
-    background: rgba(77, 77, 77, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--shape-icon, #fff);
+    background: var(--c);
     --mdc-icon-size: 26px;
   }
-  .shape::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 18px 4px var(--c);
-    opacity: 0;
-    pointer-events: none;
-  }
+  /* Halo optionnel (halo: true), sauf quand le radiateur est éteint */
+  ha-card.halo:not(.off) .shape { box-shadow: 0 0 8px 3px color-mix(in srgb, var(--c) 60%, transparent); }
   .info { min-width: 0; }
   .temp {
     font-size: 1.3rem;
@@ -110,10 +104,9 @@ const JRO_STYLE = `
     padding: 2px 7px;
     border-radius: 7px;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary-text-color);
-    background: rgba(128, 128, 128, 0.3);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    background: color-mix(in srgb, var(--primary-text-color) 10%, transparent);
     --mdc-icon-size: 12px;
   }
   .badge ha-icon { display: flex; }
@@ -143,31 +136,34 @@ const JRO_STYLE = `
     margin: 0 8px;
   }
   .compact .shape { width: 36px; height: 36px; --mdc-icon-size: 22px; }
-  .compact .shape::before { box-shadow: 0 0 8px 2px var(--c); }
   .compact .info { display: flex; flex-direction: column-reverse; overflow: hidden; }
   .compact .temp { font-size: 1.05rem; line-height: 1.2; }
   .compact .name { font-size: 0.75rem; line-height: 1.2; }
   .compact .badges { display: flex; flex-direction: column; align-items: stretch; flex: none; gap: 4px; order: 2; margin-left: auto; position: relative; z-index: 2; }
   .compact .badge { position: static; min-width: 54px; padding: 1px 6px; }
 
-  /* États du radiateur */
-  .idle .shape::before, .heating .shape::before { opacity: 0.6; }
-  /* .off : pas de halo */
-
-  /* Bande de chauffe en bas de la carte */
+  /* Filet de chauffe en bas de la carte */
   .heat {
     display: none;
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 10px;
+    height: 3px;
     pointer-events: none;
-    background: linear-gradient(to top, color-mix(in srgb, var(--c) 45%, transparent), transparent);
+    background: var(--c);
   }
-  .heating .heat { display: block; animation: jro-heat 2.4s ease-in-out infinite; }
+  .heating .heat { display: block; }
 
-  @keyframes jro-heat { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+  /* Légère pulsation pendant la chauffe (pulse: false pour la couper) */
+  @keyframes jro-pulse-halo {
+    0%, 100% { box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 50%, transparent); }
+    50% { box-shadow: 0 0 11px 4px color-mix(in srgb, var(--c) 72%, transparent); }
+  }
+  @keyframes jro-pulse-line { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+  ha-card.pulse.heating.halo .shape { animation: jro-pulse-halo 2.6s ease-in-out infinite; }
+  ha-card.pulse.heating .heat { animation: jro-pulse-line 2.6s ease-in-out infinite; }
+
   /* ---- Cartes étroites (téléphone, colonnes serrées) ---- */
   ha-card[data-size="narrow"].has-badges { --graph-right: 58px; }
   ha-card[data-size="tiny"].has-badges { --graph-right: 50px; }
@@ -207,15 +203,19 @@ const JRO_STYLE = `
     min-width: 0;
     margin: 0 4px;
     height: 24px;
-    opacity: 0.7;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .heat { animation: none !important; }
+    ha-card .shape, ha-card .heat { animation: none !important; }
   }
+
 `;
 
 class JroRoomCard extends HTMLElement {
+  static get version() {
+    return JRO_VERSION;
+  }
+
   /* ---------- API Lovelace ---------- */
 
   static getStubConfig(hass) {
@@ -243,6 +243,8 @@ class JroRoomCard extends HTMLElement {
           schema: [
             { name: "show_graph", default: true, selector: { boolean: {} } },
             { name: "compact", default: true, selector: { boolean: {} } },
+            { name: "halo", default: true, selector: { boolean: {} } },
+            { name: "pulse", default: true, selector: { boolean: {} } },
             { name: "graph_hours", default: 24, selector: { number: { min: 1, max: 168, mode: "box" } } },
             { name: "humidity_alert", default: 65, selector: { number: { min: 0, max: 100, mode: "box" } } },
           ],
@@ -261,6 +263,8 @@ class JroRoomCard extends HTMLElement {
       show_graph: true,
       graph_hours: 24,
       humidity_alert: 65,
+      halo: true,
+      pulse: true,
       ...config,
     };
     // compact = une seule ligne (par défaut) ; compact: false donne la grande carte
@@ -297,6 +301,8 @@ class JroRoomCard extends HTMLElement {
   connectedCallback() {
     this._timer = setInterval(() => this._loadGraph(), 5 * 60 * 1000);
     if (this._hass && this._built) {
+      this._sig = null; // recalcule les couleurs maintenant que la carte est attachée
+      this._update();
       this._loadGraph();
       this._watchSize();
     }
@@ -330,6 +336,7 @@ class JroRoomCard extends HTMLElement {
     root.innerHTML = `
       <style>${JRO_STYLE}</style>
       <ha-card class="idle">
+        <span class="probe" style="display:none"></span>
         <div class="heat"></div>
         <div class="graph"><svg viewBox="0 0 250 40" preserveAspectRatio="none"></svg></div>
         <div class="main">
@@ -343,6 +350,7 @@ class JroRoomCard extends HTMLElement {
       </ha-card>`;
     this._el = {
       card: root.querySelector("ha-card"),
+      probe: root.querySelector(".probe"),
       graph: root.querySelector(".graph"),
       svg: root.querySelector(".graph svg"),
       hum: root.querySelector(".badge.hum"),
@@ -357,6 +365,8 @@ class JroRoomCard extends HTMLElement {
     this._el.name.textContent = this._config.name || "";
     this._el.graph.classList.toggle("hidden", !this._config.show_graph);
     this._el.card.classList.toggle("compact", this._compact);
+    this._el.card.classList.toggle("halo", !!this._config.halo);
+    this._el.card.classList.toggle("pulse", !!this._config.pulse);
     root.querySelector("ha-card").addEventListener("click", () => {
       const entityId = this._config.climate || this._config.temperature;
       this.dispatchEvent(
@@ -373,6 +383,34 @@ class JroRoomCard extends HTMLElement {
     let color = this._thresholds[0].color;
     for (const t of this._thresholds) if (value >= t.value) color = t.color;
     return color;
+  }
+
+  // RGB d'une couleur : hex et rgb() sans passer par le DOM (la carte n'est pas encore attachée
+  // quand HA lui donne ses premières données), autres formats (noms, var(--...)) via une sonde.
+  _rgbOf(color) {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = [...h].map((c) => c + c).join("");
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    }
+    const rgb = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(color.trim());
+    if (rgb) return rgb.slice(1, 4).map(Number);
+    if (!this.isConnected) return null;
+    const probe = this._el.probe;
+    probe.style.color = "";
+    probe.style.color = color;
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g);
+    return m ? m.slice(0, 3).map(Number) : null;
+  }
+
+  // Icône sombre sur un disque clair (jaune, orange), blanche sur un disque foncé
+  _iconColorFor(color) {
+    const rgb = this._rgbOf(color);
+    if (!rgb) return this._lastIconColor ?? "#fff";
+    const [r, g, b] = rgb;
+    this._lastIconColor = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#1b1b1b" : "#fff";
+    return this._lastIconColor;
   }
 
   _update() {
@@ -394,10 +432,13 @@ class JroRoomCard extends HTMLElement {
       el.temp.textContent = `${val.toLocaleString(this._hass.locale?.language, {
         maximumFractionDigits: 1,
       })} ${unit}`;
-      el.card.style.setProperty("--c", this._colorFor(val));
+      const color = this._colorFor(val);
+      el.card.style.setProperty("--c", color);
+      el.card.style.setProperty("--shape-icon", this._iconColorFor(color));
     } else {
       el.temp.textContent = "—";
       el.card.style.setProperty("--c", "var(--disabled-text-color)");
+      el.card.style.setProperty("--shape-icon", this._iconColorFor("var(--disabled-text-color)"));
     }
 
     // État du radiateur
@@ -518,7 +559,7 @@ class JroRoomCard extends HTMLElement {
           ${stops.map(([o, col]) => `<stop offset="${o}" style="stop-color:${col}"/>`).join("")}
         </linearGradient>
       </defs>
-      <path d="${d}" fill="none" stroke="url(#g)" stroke-width="1.5"
+      <path d="${d}" fill="none" stroke="url(#g)" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   }
 }

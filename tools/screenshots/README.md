@@ -17,13 +17,14 @@ The layout is built from two options of the card: `compact` (`compact` or `large
 
 ## The images
 
-By default the script takes exactly the four images the README uses, all in the dark theme.
+By default the script takes exactly the five images the README uses: four in the dark theme and one in the light theme.
 They are written to `out/` and copied, with the same name, to `docs/images/`.
 
 | File | Content |
 |---|---|
 | `compact-graph-dark-desktop.png` | the default layout, on desktop |
 | `compact-graph-dark-phone.png` | the default layout, on a phone |
+| `compact-graph-light-desktop.png` | the default layout, light theme |
 | `compact-nograph-dark-desktop.png` | one row without graph |
 | `large-graph-dark-desktop.png` | the large layout |
 
@@ -77,6 +78,7 @@ npm run shots
 | `--real` | keep the real values of your home |
 | `--no-copy` | do not copy the README images into `docs/images/` |
 | `--clean` | delete the files of `docs/images/` that no README uses |
+| `--no-version-check` | do not compare the card loaded by Home Assistant with the local `jro-room-card.js` |
 
 The `out/` folder is emptied at the start of each run. For example `npm run shots -- --all --themes light`
 takes the light theme only, for checking.
@@ -86,6 +88,9 @@ takes the light theme only, for checking.
 - **Home Assistant asks for a login**: check `HA_URL` (same address as in your browser) and `HA_TOKEN`.
 - **Custom element doesn't exist: jro-room-card**: the card is not loaded as a dashboard resource
   on this Home Assistant.
+- **Home Assistant loads the card ... but your local jro-room-card.js is ...**: the images show the card
+  installed in Home Assistant, not the local file. Copy the local file to Home Assistant (for example
+  over `/config/www/community/jro-room-card/jro-room-card.js`) and run the script again.
 - **No jro-room-card found**: `HA_DASHBOARD` must match the URL of the test dashboard.
 - **The view ... does not show the expected layout**: the dashboard is not up to date. Paste the
   latest `jro-dev-dashboard.yaml`, with its four view paths.

@@ -16,6 +16,7 @@
 //   npm run shots -- --real               keep the real values of your home (default: fixed demo values)
 //   npm run shots -- --no-copy            do not copy the README images into ../../docs/images
 //   npm run shots -- --clean              delete the files of docs/images that no README uses
+//   npm run shots -- --no-version-check   do not compare the card loaded by Home Assistant with ../../jro-room-card.js
 //
 // Configuration (URL, token, dashboard) is read from .env, see .env.example.
 
@@ -79,6 +80,7 @@ const LAYOUTS = {
 const README_SHOTS = [
   "compact-graph-dark-desktop.png",
   "compact-graph-dark-phone.png",
+  "compact-graph-light-desktop.png",
   "compact-nograph-dark-desktop.png",
   "large-graph-dark-desktop.png",
 ];
@@ -147,27 +149,68 @@ async function waitForCards(page) {
   );
 }
 
-// Home Assistant shows the first view when a view path doesn't exist, which would silently give
-// duplicate screenshots. So we check that the cards really have the layout we asked for.
-async function checkLayout(page, view) {
-  const want = LAYOUTS[view];
-  const bad = await page.locator("jro-room-card").evaluateAll(
-    (cards, want) =>
-      cards.filter((c) => {
-        const root = c.shadowRoot;
-        const compact = !!root?.querySelector("ha-card")?.classList.contains("compact");
-        const graph = !root?.querySelector(".graph")?.classList.contains("hidden");
-        return compact !== want.compact || graph !== want.graph;
-      }).length,
-    want
-  );
-  if (bad) {
+// The screenshots show the card that Home Assistant loads, not the local file. If Home Assistant
+// still has an older jro-room-card.js, the images would silently show the old look.
+const LOCAL_VERSION = (() => {
+  try {
+    const js = fs.readFileSync(path.resolve(here, "../../jro-room-card.js"), "utf8");
+    return js.match(/JRO_VERSION = "([^"]+)"/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+})();
+let versionReported = false;
+
+async function checkVersion(page) {
+  const loaded = await page.evaluate(() => customElements.get("jro-room-card")?.version ?? null);
+  if (!versionReported) {
+    console.log(
+      `\nCard loaded by Home Assistant: ${loaded ?? "unknown (older build)"} | local jro-room-card.js: ${LOCAL_VERSION ?? "not found"}`
+    );
+    versionReported = true;
+  }
+  if (!flag("no-version-check") && LOCAL_VERSION && loaded !== LOCAL_VERSION) {
     throw new Error(
-      `The view "${view}" of the dashboard "${DASHBOARD}" does not show the expected layout ` +
-        `(${bad} card(s) differ). Paste the latest jro-dev-dashboard.yaml into the dashboard: ` +
-        `when a view path is missing, Home Assistant shows the first view instead.`
+      `Home Assistant loads the card ${loaded ?? "in an older build"}, but your local jro-room-card.js is ${LOCAL_VERSION}: ` +
+        `the screenshots would show the old look.\n` +
+        `Copy the local file to Home Assistant (for example over /config/www/community/jro-room-card/jro-room-card.js), ` +
+        `then run the script again. Use --no-version-check to ignore this.`
     );
   }
+}
+
+// Checks that the cards really have the layout we asked for. Two things can go wrong, and both
+// would silently give wrong screenshots:
+//  - the card loaded by Home Assistant is an older jro-room-card.js (other defaults),
+//  - a view path is missing in the test dashboard (Home Assistant then shows the first view).
+async function checkLayout(page, view, shotName) {
+  const want = LAYOUTS[view];
+  const found = await page.locator("jro-room-card").evaluateAll((cards) => ({
+    version: customElements.get("jro-room-card")?.version ?? null,
+    cards: cards.map((c) => {
+      const root = c.shadowRoot;
+      return {
+        compact: !!root?.querySelector("ha-card")?.classList.contains("compact"),
+        graph: !root?.querySelector(".graph")?.classList.contains("hidden"),
+      };
+    }),
+  }));
+  const bad = found.cards.filter((c) => c.compact !== want.compact || c.graph !== want.graph);
+  if (!bad.length) return;
+
+  await page.screenshot({ path: path.join(outDir, `DEBUG-${shotName}`) }).catch(() => {});
+  const fmt = (c) => `compact=${c.compact} graph=${c.graph}`;
+  throw new Error(
+    `View "${view}" of the dashboard "${DASHBOARD}": expected ${fmt(want)}, ` +
+      `found ${fmt(bad[0])} on ${bad.length} of ${found.cards.length} card(s).\n` +
+      `Card version loaded by Home Assistant: ${found.version ?? "unknown (an older build without version info)"}.\n` +
+      `Likely causes:\n` +
+      `  1. Home Assistant loads an older jro-room-card.js. Copy the latest file to Home Assistant, ` +
+      `raise the ?v= of the dashboard resource, then reload the page without cache.\n` +
+      `  2. The test dashboard is not the latest jro-dev-dashboard.yaml: when a view path is missing, ` +
+      `Home Assistant shows the first view instead.\n` +
+      `A screenshot of the page was saved as out/DEBUG-${shotName}.`
+  );
 }
 
 // Replaces the data of each card with fixed demo values and a fake history, and ignores
@@ -254,7 +297,7 @@ try {
     const context = await browser.newContext({
       ...base,
       colorScheme: scheme,
-      reducedMotion: "reduce", // freezes the heating band at full opacity
+      reducedMotion: "reduce", // freezes the heating pulse, so images are always identical
       locale: "en-US",
     });
     // Log in with the long-lived token before Home Assistant starts
@@ -279,10 +322,12 @@ try {
 
     for (const view of views) {
       const url = `${HA_URL}/${DASHBOARD}/${view}`;
-      process.stdout.write(`${device} / ${scheme} / ${view} ... `);
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await waitForCards(page);
-      await checkLayout(page, view);
+      await checkVersion(page);
+      process.stdout.write(`${device} / ${scheme} / ${view} ... `);
+      const file = `${view}-${scheme}-${device}.png`;
+      await checkLayout(page, view, file);
 
       const section = page.locator("hui-grid-section").first();
       if (device === "desktop") {
@@ -293,7 +338,6 @@ try {
       if (FAKE) await applyDemoData(page);
       await page.waitForTimeout(500);
 
-      const file = `${view}-${scheme}-${device}.png`;
       await section.screenshot({ path: path.join(outDir, file) });
       taken.push(file);
       console.log(file);
